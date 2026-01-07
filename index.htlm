@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Pool Party - Nati & Mati</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,700;0,900;1,800;1,900&family=Pacifico&display=swap" rel="stylesheet">
+    <style>
+        :root { --vh: 1vh; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body, html {
+            margin: 0; padding: 0; 
+            width: 100vw; height: 100vh;
+            height: calc(var(--vh, 1vh) * 100);
+            font-family: 'Montserrat', sans-serif;
+            background-color: #0077be; 
+            overflow: hidden; 
+            position: fixed;
+            left: 0; top: 0;
+        }
+
+        /* Pantallas de Transición */
+        .overlay-screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: #0077be;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            z-index: 5000; transition: opacity 0.8s ease-in-out;
+        }
+
+        #loader-screen { display: none; opacity: 0; z-index: 5500; }
+
+        .btn-open {
+            background-color: white; 
+            color: #d63384; 
+            padding: 20px 40px; border-radius: 50px;
+            font-weight: 900; text-transform: uppercase; letter-spacing: 2px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: all 0.3s ease; animation: pulse-white 2s infinite;
+            z-index: 6000;
+        }
+
+        @keyframes pulse-white {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255,255,255, 0.5); }
+            70% { transform: scale(1.05); box-shadow: 0 0 0 15px rgba(255,255,255, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255,255,255, 0); }
+        }
+
+        /* Checklist de Carga */
+        .loader-container { width: 85%; max-width: 280px; color: white; z-index: 5600; }
+        .loading-list { text-align: left; margin-bottom: 25px; list-style: none; padding: 0; }
+        .list-item {
+            display: flex; align-items: center; margin-bottom: 12px;
+            font-weight: 600; font-size: 13px; opacity: 0.4; transition: all 0.4s ease;
+        }
+        .list-item.active { opacity: 1; transform: translateX(5px); }
+        .check-icon {
+            width: 18px; height: 18px; margin-right: 12px;
+            border: 2px solid rgba(255,255,255,0.4); border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 10px; transition: all 0.3s ease;
+        }
+        .list-item.done .check-icon { background: #4ade80; border-color: #4ade80; color: white; }
+
+        .progress-bar-bg {
+            width: 100%; height: 6px; background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px; overflow: hidden; border: 1px solid rgba(255,255,255,0.1);
+        }
+        .progress-bar-fill {
+            width: 0%; height: 100%; background: white;
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.8);
+        }
+
+        /* Elementos Flotantes */
+        #floating-container { 
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            pointer-events: none; z-index: 20; 
+        }
+        .floating-element {
+            position: absolute; bottom: -120px; pointer-events: none; 
+            animation: floatUp var(--d) linear forwards; opacity: 0;
+            will-change: transform;
+        }
+        .depth-back { z-index: 21; }      
+        .depth-front { z-index: 100; }   
+
+        .bubble {
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.1) 40%, rgba(135, 206, 235, 0.2) 80%);
+            border: 0.5px solid rgba(255, 255, 255, 0.4);
+        }
+
+        @keyframes floatUp {
+            0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 0; }
+            10% { opacity: var(--op, 1); }
+            90% { opacity: var(--op, 1); }
+            100% { transform: translate3d(var(--tx), -130vh, 0) rotate(var(--r)); opacity: 0; }
+        }
+
+        /* Contenido Invitación */
+        #main-content { 
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: none; opacity: 0; transition: opacity 1s ease;
+            flex-direction: column; align-items: center; justify-content: center;
+            z-index: 30;
+        }
+
+        .pool-bg {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: -1;
+            background-image: url('https://images.unsplash.com/photo-1563292312-320f7815f949?q=80&w=2071&auto=format&fit=crop');
+            background-size: cover; background-position: center; filter: brightness(0.6);
+        }
+
+        .font-casual { font-family: 'Pacifico', cursive; }
+        .text-pool-party {
+            color: #d63384; background: linear-gradient(to bottom, #e05c9e, #d63384);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 2px 2px rgba(0,0,0,0.5));
+        }
+
+        .glass-container {
+            background: rgba(255, 255, 255, 0.12); backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 30px; width: 92%; max-width: 380px; 
+            max-height: 88vh; overflow-y: auto; position: relative; 
+            opacity: 0; transform: translateY(20px); transition: all 1s ease-out;
+            padding: 20px; z-index: 50;
+        }
+
+        .show-content { opacity: 1 !important; transform: translateY(0) !important; }
+
+        .quinta-text {
+            font-weight: 800; font-style: italic; text-transform: uppercase;
+            letter-spacing: -0.5px; color: #d63384; text-shadow: 1px 1px 2px rgba(0,0,0,0.6);
+        }
+
+        .artist-badge {
+            background: linear-gradient(45deg, #000, #222); border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 15px; padding: 12px; margin: 12px 0; box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+        }
+        .artist-label { font-size: 8px; text-transform: uppercase; letter-spacing: 3px; color: #4ade80; font-weight: 800; margin-bottom: 4px; display: block; }
+        .artist-name { font-weight: 900; font-size: 22px; text-transform: uppercase; letter-spacing: -1px; color: white; line-height: 1; font-style: italic; text-shadow: 2px 2px 0px #d63384; }
+
+        .glass-container::-webkit-scrollbar { width: 0; }
+    </style>
+</head>
+<body>
+
+    <div id="floating-container"></div>
+
+    <div id="welcome-screen" class="overlay-screen">
+        <button id="main-btn" onclick="startFlow()" class="btn-open">Abrir Invitación</button>
+    </div>
+
+    <div id="loader-screen" class="overlay-screen">
+        <div class="loader-container">
+            <ul class="loading-list">
+                <li id="item-1" class="list-item"><div class="check-icon"></div> Preparando malla...</li>
+                <li id="item-2" class="list-item"><div class="check-icon"></div> Cargando heladerita...</li>
+                <li id="item-3" class="list-item"><div class="check-icon"></div> Poniendo música...</li>
+                <li id="item-4" class="list-item"><div class="check-icon"></div> Contratando a DJ Tincho...</li>
+            </ul>
+            <div class="progress-bar-bg"><div id="progress-fill" class="progress-bar-fill transition-all duration-100"></div></div>
+            <p id="progress-text" class="mt-3 text-center text-xs font-bold tracking-widest opacity-60">0%</p>
+        </div>
+    </div>
+
+    <div id="main-content">
+        <div class="pool-bg"></div>
+        <div id="card" class="glass-container text-white text-center">
+            <h1 class="font-casual text-6xl mb-2 text-pool-party">Pool Party</h1>
+            <div class="mb-4">
+                <h2 class="text-4xl font-bold tracking-tight mb-1 uppercase">Nati & Mati</h2>
+                <div class="h-1.5 w-16 bg-yellow-300 mx-auto rounded-full"></div>
+            </div>
+
+            <div class="bg-blue-600/30 rounded-2xl p-4 mb-4 border border-white/10">
+                <div class="flex justify-around text-center">
+                    <div><span id="days" class="text-3xl font-bold text-white">00</span><p class="text-[9px] uppercase font-bold opacity-80">Días</p></div>
+                    <div><span id="hours" class="text-3xl font-bold text-white">00</span><p class="text-[9px] uppercase font-bold opacity-80">Hs</p></div>
+                    <div><span id="minutes" class="text-3xl font-bold text-white">00</span><p class="text-[9px] uppercase font-bold opacity-80">Min</p></div>
+                </div>
+            </div>
+
+            <div class="space-y-4 mb-6 text-sm">
+                <div class="flex items-center justify-center gap-3">
+                    <span class="text-2xl">📅</span>
+                    <p class="font-bold text-lg uppercase tracking-tighter">Miércoles 4 de Febrero</p>
+                </div>
+                <div class="flex items-center justify-center gap-3">
+                    <span class="text-2xl">🕒</span>
+                    <p class="text-lg">14:00 a 23:00 hs</p>
+                </div>
+                <div>
+                    <p class="quinta-text text-xl">Quinta "A Mi Manera"</p>
+                    <a href="https://maps.app.goo.gl/bPtx9e5SYEtmooSS9?g_st=ic" target="_blank" class="mt-3 inline-block bg-white/20 px-6 py-2 rounded-full font-bold border border-white/30 text-[10px] tracking-widest uppercase">📍 Ver Mapa</a>
+                </div>
+            </div>
+
+            <div class="artist-badge">
+                <span class="artist-label">DJ Invitado</span>
+                <div class="artist-name">Tincho Nicolas</div>
+            </div>
+
+            <div class="bg-black/40 p-4 rounded-2xl mb-6 text-left text-[11px] border border-white/5">
+                <ul class="space-y-2">
+                    <li class="flex items-center">🍽️ <span class="ml-2">Habrá algo de <strong>comida para picar</strong>.</span></li>
+                    <li class="flex items-center">🍺 <span class="ml-2">Traé tu <strong>heladerita</strong> con lo que quieras tomar.</span></li>
+                    <li class="flex items-center">🩳 <span class="ml-2">Malla, toalla y protector solar.</span></li>
+                    <li class="flex items-center">🚿 <span class="ml-2">Hay <strong>vestuarios</strong> para ducharse y cambiarse.</span></li>
+                </ul>
+            </div>
+
+            <button onclick="confirmar()" class="w-full bg-pink-600 text-white font-black py-4 rounded-2xl text-xs uppercase tracking-widest shadow-xl transform active:scale-95 transition-all">Confirmar Asistencia</button>
+            <p class="font-casual text-5xl text-white pt-8 pb-4">¡Te esperamos!</p>
+        </div>
+    </div>
+
+    <script>
+        const updateHeight = () => { document.documentElement.style.setProperty('--vh', `${window.innerHeight * 0.01}px`); };
+        window.addEventListener('resize', updateHeight);
+        updateHeight();
+
+        const emojis = ['🦩', '☀️', '🥂', '🌴', '🏐', '🍹', '🍽️'];
+        const container = document.getElementById('floating-container');
+
+        function createEl(type = 'bubble') {
+            const el = document.createElement('div');
+            const isFront = Math.random() < 0.3;
+            el.className = `floating-element ${isFront ? 'depth-front' : 'depth-back'}`;
+
+            if (type === 'emoji') {
+                el.innerText = emojis[Math.floor(Math.random() * emojis.length)];
+                el.style.fontSize = isFront ? '38px' : '24px';
+                el.style.setProperty('--op', isFront ? '1' : '0.6');
+            } else {
+                el.className += ' bubble';
+                const s = isFront ? 40 : 15;
+                el.style.width = el.style.height = `${s}px`;
+                el.style.setProperty('--op', '0.4');
+            }
+
+            el.style.left = Math.random() * 100 + 'vw';
+            const dur = 6 + Math.random() * 4;
+            el.style.setProperty('--d', dur + 's');
+            el.style.setProperty('--r', (Math.random() * 360) + 'deg');
+            el.style.setProperty('--tx', (Math.random() * 100 - 50) + 'px');
+            
+            container.appendChild(el);
+            setTimeout(() => el.remove(), dur * 1000);
+        }
+
+        let pInt;
+        function startParticles() {
+            if (pInt) clearInterval(pInt);
+            pInt = setInterval(() => createEl(Math.random() < 0.4 ? 'emoji' : 'bubble'), 450);
+        }
+
+        function startFlow() {
+            document.getElementById('welcome-screen').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('welcome-screen').style.display = 'none';
+                const loader = document.getElementById('loader-screen');
+                loader.style.display = 'flex';
+                setTimeout(() => loader.style.opacity = '1', 50);
+                
+                startParticles();
+
+                let progress = 0;
+                const fill = document.getElementById('progress-fill');
+                const text = document.getElementById('progress-text');
+                
+                const interval = setInterval(() => {
+                    progress += Math.floor(Math.random() * 2) + 0.5;
+                    if (progress >= 100) {
+                        progress = 100;
+                        clearInterval(interval);
+                        setTimeout(showInvitation, 800);
+                    }
+                    fill.style.width = progress + '%';
+                    text.innerText = Math.floor(progress) + '%';
+
+                    const items = [
+                        {id: 'item-1', p: 5}, 
+                        {id: 'item-2', p: 28}, 
+                        {id: 'item-3', p: 52}, 
+                        {id: 'item-4', p: 78}
+                    ];
+                    items.forEach(item => {
+                        const el = document.getElementById(item.id);
+                        if (progress > item.p) el.classList.add('active');
+                        if (progress > item.p + 12) { 
+                            if (!el.classList.contains('done')) {
+                                el.classList.add('done'); 
+                                el.querySelector('.check-icon').innerHTML = '✓'; 
+                            }
+                        }
+                    });
+                }, 60);
+            }, 600);
+        }
+
+        function showInvitation() {
+            const loader = document.getElementById('loader-screen');
+            loader.style.opacity = '0';
+            setTimeout(() => {
+                loader.style.display = 'none';
+                const main = document.getElementById('main-content');
+                main.style.display = 'flex';
+                setTimeout(() => {
+                    main.style.opacity = '1';
+                    document.getElementById('card').classList.add('show-content');
+                }, 100);
+            }, 600);
+        }
+
+        const eventDate = new Date('February 4, 2026 14:00:00').getTime();
+        setInterval(() => {
+            const now = new Date().getTime();
+            const d = eventDate - now;
+            if (d < 0) return;
+            document.getElementById('days').innerText = String(Math.floor(d / 86400000)).padStart(2, '0');
+            document.getElementById('hours').innerText = String(Math.floor((d % 86400000) / 3600000)).padStart(2, '0');
+            document.getElementById('minutes').innerText = String(Math.floor((d % 3600000) / 60000)).padStart(2, '0');
+        }, 1000);
+
+        function confirmar() {
+            const msg = encodeURIComponent("¡Hola! Confirmo mi asistencia al cumple de Nati y Mati. 🌊🦩🥂");
+            window.open(`https://wa.me/5492215963273?text=${msg}`, '_blank');
+        }
+    </script>
+</body>
+</html>
